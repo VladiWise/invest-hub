@@ -5,7 +5,7 @@ export function Social() {
     <div className="space-y-3">
       <Button
         variant="secondary"
-        className="w-full bg-slate-800 hover:bg-slate-700 text-white border-0"
+        className="w-full"
         size="lg"
       >
         <svg className="w-5 h-5" viewBox="0 0 24 24">
@@ -30,7 +30,7 @@ export function Social() {
       </Button>
       <Button
         variant="secondary"
-        className="w-full bg-slate-800 hover:bg-slate-700 text-white border-0"
+        className="w-full"
         size="lg"
       >
         <svg className="w-5 h-5" viewBox="0 0 24 24">

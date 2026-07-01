@@ -3,10 +3,10 @@
 import * as z from "zod";
 import bcrypt from "bcryptjs";
 import { RegisterSchema } from "@/features/auth";
+import { getUserByEmail, createUser } from "@/server/services/user-service/UserService";
 
 
 export async function register(values: z.infer<typeof RegisterSchema>) {
-  await new Promise((resolve) => setTimeout(resolve, 3000));
 
   const validated = RegisterSchema.safeParse(values);
   if (!validated.success) {
@@ -21,13 +21,18 @@ export async function register(values: z.infer<typeof RegisterSchema>) {
 
   const hashedPassword = await bcrypt.hash(password, 10);
 
-  const existingUser = null
+  const existingUser = await getUserByEmail(email);
 
-  if (existingUser) {
+  if (existingUser.user) {
     return { success: false, message: "Пользователь с таким email уже существует" };
   }
 
+  const newUser = {
+    name: fullName,
+    email,
+    password: hashedPassword,
+  };
 
+  return createUser(newUser);
 
-  return { success: true, message: "Регистрация выполнена успешно" };
 }  

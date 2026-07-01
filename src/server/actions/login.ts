@@ -3,16 +3,39 @@
 import * as z from "zod";
 import { LoginSchema } from "@/features/auth";
 
-
+import { AuthError } from "next-auth";
+import { signIn } from "@/auth";
+import { DEFAULT_LOGIN_REDIRECT } from "@/paths";
 export async function login(values: z.infer<typeof LoginSchema>) {
-
-  await new Promise((resolve) => setTimeout(resolve, 3000));
 
   const validated = LoginSchema.safeParse(values);
   if (!validated.success) {
     return { success: false, message: "Ошибка валидации" };
   }
 
-  await new Promise((resolve) => setTimeout(resolve, 1000));
+
+  try {
+    await signIn("credentials", {
+      email: validated.data.email,
+      password: validated.data.password,
+      redirectTo: DEFAULT_LOGIN_REDIRECT
+    });
+
+  } catch (error: unknown) {
+
+    if (error instanceof AuthError) {
+      switch (error.type) {
+        case "CredentialsSignin":
+          return { success: false, message: "Неправильный логин или пароль" };
+
+        default:
+          return { success: false, message: "Ошибка при входе в систему" };
+      }
+    }
+
+    throw error;
+  }
+
+
   return { success: true, message: "Вход в систему выполнен успешно" };
 }  

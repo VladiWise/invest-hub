@@ -1,123 +1,105 @@
 "use client";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { Mail, Lock, Eye, EyeOff } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Separator } from "@/components/ui/separator";
+import { Loading } from "@/components/ui/loading";
+
+import { toast } from "sonner";
 
 import { Social } from "./Social";
 import { FormHeader } from "./FormHeader";
+
+import { FormInput, CheckboxInput } from "@/components/ui/form";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { LoginSchema } from "../model";
+import { FormSeparator } from "./FormSeparator";
+
+import { login } from "@/server/actions/login";
+
 export function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [remember, setRemember] = useState(false);
+  const [isPending, startTransition] = useTransition();
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    console.log("Вход:", { email, password, remember });
-  };
+  const form = useForm<z.infer<typeof LoginSchema>>({
+    resolver: zodResolver(LoginSchema),
+    defaultValues: {
+      email: "test@example.com",
+      password: "",
+      remember: false,
+    },
+  });
+
+  async function handleSubmit(data: z.infer<typeof LoginSchema>) {
+    startTransition(async () => {
+      const result = await login(data);
+      if (result.success) {
+        toast.success(result.message);
+      } else {
+        toast.error(result.message);
+      }
+    });
+  }
 
   return (
-    <Card className="bg-slate-900 border-slate-800">
+    <Card>
+      {isPending && <Loading />}
       <FormHeader
         title="Вход в систему"
         description="Нет аккаунта?"
         linkText="Зарегистрироваться"
         linkHref="/register"
       />
-      <CardContent>
-        <form onSubmit={handleSubmit} className="space-y-5">
-          <div className="space-y-2">
-            <Label htmlFor="email" className="text-slate-300">
-              Email
-            </Label>
-            <div className="relative">
-              <Mail
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none"
-                size={18}
-              />
-              <Input
-                id="email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="pl-10 bg-slate-800 border-slate-700 text-white placeholder:text-slate-500 focus-visible:border-blue-500 focus-visible:ring-0"
-                placeholder="ivan@example.com"
-                required
-              />
-            </div>
-          </div>
+      <CardContent className="grid gap-4">
+        <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-5">
+          <FormInput
+            name="email"
+            control={form.control}
+            label="Почта"
+            placeholder="ivan@example.com"
+            icon={<Mail size={18} />}
+          />
 
-          <div className="space-y-2">
-            <Label htmlFor="password" className="text-slate-300">
-              Пароль
-            </Label>
-            <div className="relative">
-              <Lock
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none"
-                size={18}
-              />
-              <Input
-                id="password"
-                type={showPassword ? "text" : "password"}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="pl-10 pr-10 bg-slate-800 border-slate-700 text-white placeholder:text-slate-500 focus-visible:border-blue-500 focus-visible:ring-0"
-                placeholder="••••••••"
-                required
-              />
+          <FormInput
+            name="password"
+            control={form.control}
+            label="Пароль"
+            placeholder="••••••••"
+            icon={<Lock size={18} />}
+            type={showPassword ? "text" : "password"}
+            rightElement={
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-400 transition"
+                className="absolute right-3 top-1/2 -translate-y-1/2 transition"
               >
                 {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
-            </div>
-          </div>
+            }
+          />
 
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Checkbox
-                id="remember"
-                checked={remember}
-                onCheckedChange={(v) => setRemember(v === true)}
-                className="border-slate-600 data-[state=checked]:bg-blue-600 data-[state=checked]:border-blue-600"
-              />
-              <Label
-                htmlFor="remember"
-                className="text-slate-400 cursor-pointer"
-              >
-                Запомнить меня
-              </Label>
-            </div>
-            <a
-              href="#"
-              className="text-blue-500 hover:text-blue-400 text-sm transition"
-            >
-              Забыли пароль?
+            <CheckboxInput
+              name="remember"
+              control={form.control}
+              label="Запомнить меня"
+            />
+
+            <a href="#" className="text-sm transition">
+              <Button type="button" variant="link" className="p-0 h-auto">
+                Забыли пароль?
+              </Button>
             </a>
           </div>
 
-          <Button
-            type="submit"
-            className="w-full text-white border-0"
-            size="lg"
-          >
+          <Button type="submit" className="w-full" size="lg">
             Войти
           </Button>
         </form>
 
-        <div className="relative my-6">
-          <Separator className="bg-slate-800" />
-          <span className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 bg-slate-900 px-2 text-muted-foreground text-sm">
-            или
-          </span>
-        </div>
+        <FormSeparator />
 
         <Social />
       </CardContent>
